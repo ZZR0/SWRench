@@ -130,14 +130,12 @@ def generate_task_base(args, item, logger, file_lock):
     system_message = None
     prompt = create_prinfo_prompt(item)
     # prompt = "Hi, how are you?"
-    # 构造请求配置
     messages = create_messages(
         message=prompt,
         system_message=system_message
     )
     logger.info(f"Sending request for instance {item['instance_id']} ...")
     logger.debug(f"Prompt: \n{prompt}")
-    # 调用API
     # time.sleep(random.randint(5, 10))
     response = run_chat(
         model=args.model, 
@@ -153,7 +151,6 @@ def generate_task_base(args, item, logger, file_lock):
     
     messages.append({"role": "assistant", "content": response})
     
-    # 带锁的文件写入
     with file_lock:
         with open(args.output_file, "a") as f:
             f.write(json.dumps({
@@ -182,7 +179,6 @@ def generate(args):
     dataset = dataset * args.num_samples
     random.shuffle(dataset)
     
-    # 初始化输出文件
     os.makedirs(os.path.dirname(args.output_file), exist_ok=True)
     if os.path.exists(args.output_file) and not args.clean:
         previous_results = load_jsonl(args.output_file)
@@ -193,7 +189,6 @@ def generate(args):
         with open(args.output_file, "w") as f:
             f.write("")
     
-    # 设置日志
     log_file = args.output_file + ".log"
     logging.basicConfig(
         level=logging.INFO, 
@@ -202,7 +197,6 @@ def generate(args):
     )
     logger = logging.getLogger(__name__)
     
-    # 创建文件写入锁
     file_lock = threading.Lock()
     
     def process_item(item):
@@ -213,10 +207,8 @@ def generate(args):
             generate_task_base(args, item, logger, file_lock)
         return True
 
-    # 创建线程池执行任务
-    with ThreadPoolExecutor(max_workers=args.num_threads) as executor:  # 需要添加num_threads参数
+    with ThreadPoolExecutor(max_workers=args.num_threads) as executor:
         futures = [executor.submit(process_item, item) for item in dataset]
-        # 使用tqdm显示进度条
         for _ in tqdm(as_completed(futures), total=len(dataset), desc="Processing"):
             pass
     

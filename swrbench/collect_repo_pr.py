@@ -16,24 +16,13 @@ import itertools  # Add import for itertools
 from utils import retry_function, save_jsonl, load_jsonl, safe_parse_time, load_json, save_json
 
 
-# 常量定义
 GH_TOKENS = [
 'your_github_token_1',
 'your_github_token_2',
 'your_github_token_3',
-'your_github_token_4',
-'your_github_token_5',
-'your_github_token_6',
-'your_github_token_7',
-'your_github_token_8',
-'your_github_token_9',
-'your_github_token_10',
-
-
 ]
 
 
-#确保不出超过每秒3次的频率，防止被封
 class RateLimiter:
     def __init__(self, calls_per_second=3):
         self.min_interval = 1.0 / calls_per_second
@@ -49,7 +38,6 @@ class RateLimiter:
 
 rate_limiter = RateLimiter()
 
-#重试装饰器函数
 @retry(stop=stop_after_attempt(10),
        wait=wait_exponential(multiplier=1, min=4, max=60),
        retry=retry_if_exception_type((requests.exceptions.RequestException, Exception)),
@@ -94,12 +82,11 @@ def show_error_prs(repo_name):
         if error_type not in prs_error_type:
             prs_error_type[error_type] = 0
         prs_error_type[error_type] += 1
-    print(f"{repo_name} 共有 {len(prs)} 个PR")
+    print(f"{repo_name} has {len(prs)} PRs")
     for error_type, count in prs_error_type.items():
         print(f"{error_type}: {count}")
 
 
-#pr的所有信息
 def get_pr_info(pr):
     pr_info = {
         'repo': pr.head.repo.full_name,
@@ -121,7 +108,6 @@ def get_pr_info(pr):
 
     timeline_dict = OrderedDict()
 
-    # 获取PR描述
     if pr.body:
         key = f"description_{pr.created_at.isoformat()}"
         timeline_dict[key] = {
@@ -131,7 +117,6 @@ def get_pr_info(pr):
             'created_at': pr.created_at.replace(tzinfo=timezone.utc).isoformat()
         }
 
-    # 获取提交
     commits = retry_function(pr.get_commits)
     for commit in commits:
         key = f"commit_{commit.sha}"
@@ -154,7 +139,6 @@ def get_pr_info(pr):
             'diff': diff
         }
 
-    # 获取PR评论
     comments = retry_function(pr.get_issue_comments)
     for comment in comments:
         key = f"comment_{comment.id}"
@@ -166,7 +150,6 @@ def get_pr_info(pr):
             'created_at': comment.created_at.replace(tzinfo=timezone.utc).isoformat()
         }
 
-    # 获取PR审查评论
     review_comments = retry_function(pr.get_review_comments)
     review_comments_dict = {}
     for comment in review_comments:
@@ -212,7 +195,6 @@ def get_pr_info(pr):
         else:
             timeline_dict[f"review_comment_{id}"] = comment
 
-    # 获取PR审查
     reviews = retry_function(pr.get_reviews)
     for review in reviews:
         key = f"review_{review.id}"
@@ -225,7 +207,6 @@ def get_pr_info(pr):
             'created_at': review.submitted_at.replace(tzinfo=timezone.utc).isoformat() if review.submitted_at else None
         }
 
-    # 将timeline_dict转换为列表并排序
     pr_info['timeline'] = sorted(timeline_dict.values(), 
                                  key=lambda x: safe_parse_time(x.get('date') or x.get('created_at')) or datetime.min.replace(tzinfo=timezone.utc))
     for item in pr_info['timeline']:
@@ -237,7 +218,6 @@ def get_pr_info(pr):
     
         
 def get_all_prs(repo_name, specific_pr_ids_range):
-    # 创建data目录（如果不存在）
     os.makedirs('data/train_prs_raw', exist_ok=True)
     
     logging.basicConfig(
@@ -251,29 +231,26 @@ def get_all_prs(repo_name, specific_pr_ids_range):
     
     jsonl_file = f'data/train_prs_raw/{repo_name.replace("/", "__")}__prs.jsonl'
     
-    # 加载已缓存的PRs（如果存在）
     if os.path.exists(jsonl_file):
         all_pulls = load_jsonl(jsonl_file)
         all_pulls_ids = [pr['number'] for pr in all_pulls]
-        logging.info(f"已加载 {len(all_pulls)} 个已保存的PR信息")
+        logging.info(f"Loaded {len(all_pulls)} cached PRs")
     else:
         all_pulls = []
         all_pulls_ids = []
-        logging.info(f"没有找到已保存的PR信息")
+        logging.info(f"No cached PRs found")
         
-    logging.info(f"开始获取 {repo_name} 的PR")
+    logging.info(f"Getting PRs of {repo_name}")
     specific_pr_ids = list(range(specific_pr_ids_range[0], specific_pr_ids_range[1] + 1))
     
-    # 仅处理未缓存的PR ID
     missing_pr_ids = [pr_id for pr_id in specific_pr_ids if pr_id not in all_pulls_ids]
     
     if not missing_pr_ids:
-        logging.info("所有指定的PR已在缓存中，无需下载")
+        logging.info("All specified PRs are already cached, no need to download")
         return all_pulls
     
-    logging.info(f"正在获取指定的 {len(missing_pr_ids)} 个PR (总共需要 {len(specific_pr_ids)} 个，已缓存 {len(all_pulls)} 个)")
+    logging.info(f"Getting {len(missing_pr_ids)} PRs (total {len(specific_pr_ids)}, cached {len(all_pulls)} PRs)")
     
-    # 创建线程锁用于写文件
     file_lock = threading.Lock()
     
     gh_token_cycle = itertools.cycle(GH_TOKENS)
@@ -286,29 +263,26 @@ def get_all_prs(repo_name, specific_pr_ids_range):
             
             pr_info = retry_function(get_pr_info, pr)
             
-            # 将PR信息追加到jsonl文件
             with file_lock:
                 with open(jsonl_file, 'a', encoding='utf-8') as f:
                     f.write(json.dumps(pr_info, ensure_ascii=False, default=str) + '\n')
             
         except Exception as e:
-            logging.error(f"获取PR #{pr_id} 失败: {str(e)}")
             with file_lock:
                 with open(jsonl_file, 'a', encoding='utf-8') as f:
                     f.write(json.dumps({"number": pr_id, "ERROR": True, "ERROR_INFO": f"{e.__class__.__name__}: {str(e)}"}, ensure_ascii=False, default=str) + '\n')
                     
         return pr_id
     
-    # 使用线程池并行获取PR
     with ThreadPoolExecutor(max_workers=int(len(GH_TOKENS)*0.5)) as executor:
         results = list(tqdm(
             executor.map(fetch_pr_worker, missing_pr_ids),
             total=len(missing_pr_ids),
-            desc="获取PR"
+            desc="PRs"
         ))
     
     all_pulls = load_jsonl(jsonl_file)
-    logging.info(f"获取到 {len(all_pulls)} 个PR")
+    logging.info(f"Got {len(all_pulls)} PRs")
     
     return all_pulls
 
@@ -332,7 +306,7 @@ def get_eval_repo():
         # clean_error_prs(repo_name)
         # show_error_prs(repo_name)
         prs = get_all_prs(repo_name, specific_pr_ids_range=(0, pr_count))
-        print(f"获取到 {len(prs)} 个PR")
+        print(f"Got {len(prs)} PRs")
 
 
 def get_train_repo():
@@ -345,7 +319,7 @@ def get_train_repo():
         # clean_error_prs(repo_name)
         # show_error_prs(repo_name)
         prs = get_all_prs(repo_name, specific_pr_ids_range=(0, pr_count))
-        print(f"获取到 {len(prs)} 个PR")
+        print(f"Got {len(prs)} PRs")
 
 
 if __name__ == "__main__":

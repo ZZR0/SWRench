@@ -23,7 +23,7 @@ OPENAI_TEMPERATURE = 0.7
 def get_fix_commits(repo_name):
     pr_jsonl_file = f'data/prs_raw/{repo_name.replace("/", "__")}__prs.jsonl'
     if not os.path.exists(pr_jsonl_file):
-        print(f"{repo_name} 没有找到PR信息")
+        print(f"{repo_name} has no PR information")
         return
     prs = load_jsonl(pr_jsonl_file)
     prs = [pr for pr in prs if not pr.get('ERROR', False)]
@@ -32,7 +32,7 @@ def get_fix_commits(repo_name):
         pr_title = pr['title']
         if ' fix ' in pr_title.lower():
             fix_prs.append(pr)
-    print(f"{repo_name} 共有 {len(fix_prs)} 个修复PR")
+    print(f"{repo_name} has {len(fix_prs)} fix PRs")
     
     fix_commits = []
     for pr in fix_prs:

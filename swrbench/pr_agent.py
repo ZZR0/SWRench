@@ -1569,7 +1569,6 @@ def generate(args):
     random.seed(42)
     random.shuffle(dataset)
     
-    # 初始化输出文件
     os.makedirs(os.path.dirname(args.output_file), exist_ok=True)
     if os.path.exists(args.output_file) and not args.clean:
         previous_results = load_jsonl(args.output_file)
@@ -1580,7 +1579,6 @@ def generate(args):
         with open(args.output_file, "w") as f:
             f.write("")
     
-    # 设置日志
     log_file = args.output_file + ".log"
     logging.basicConfig(
         level=logging.INFO, 
@@ -1592,7 +1590,6 @@ def generate(args):
     
     LOGGER = logging.getLogger(__name__)
     MAX_TOKENS = args.max_tokens if args.max_tokens is not None else None
-    # 创建文件写入锁
     file_lock = threading.Lock()
     
     def process_item(item):
@@ -1600,11 +1597,9 @@ def generate(args):
         generate_task(args, item, file_lock)
         return True
 
-    # 创建线程池执行任务
-    with ThreadPoolExecutor(max_workers=args.num_threads) as executor:  # 需要添加num_threads参数
+    with ThreadPoolExecutor(max_workers=args.num_threads) as executor:
         futures = [executor.submit(process_item, item) for item in dataset]
         
-        # 使用tqdm显示进度条
         for _ in tqdm(as_completed(futures), total=len(dataset), desc="Processing"):
             pass
     

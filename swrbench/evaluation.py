@@ -220,7 +220,6 @@ def parse_clean_pr_answer(args, instance, answer, logger):
             return None
         
     try:
-        # 1. 移除不可见控制字符
         json_str = re.sub(r'[\x00-\x1F\x7F]', '', json_str)
         result = json.loads(json_str)
             
@@ -297,7 +296,7 @@ def create_defect_pr_prompt(item):
     ground_truth_reviews = []
     for item in pr_timeline:
         if item['type'] == 'description':
-            continue  # 跳过描述，因为我们已经在上面添加了
+            continue  
         elif item['type'] == 'comment':
             ground_truth_reviews.append(f"<Start of Comment>\nTime: {item['created_at']}\nAuthor: {item['user']}\nComment: {item['body']}\n<End of Comment>")
         elif item['type'] == 'review_comment':
@@ -511,7 +510,6 @@ def parse_defect_pr_answer(args, instance, answer, logger):
             return None
         
     try:
-        # 1. 移除不可见控制字符
         json_str = re.sub(r'[\x00-\x1F\x7F]', '', json_str)
         result = json.loads(json_str)
             
@@ -603,7 +601,6 @@ def evaluate_one(args, item, logger):
     else:
         prompt = create_clean_pr_prompt(item)
     instance_id = item['instance']['instance_id']
-    # 构造请求配置
     messages = create_messages(
         message=prompt,
         system_message=system_message
@@ -613,7 +610,6 @@ def evaluate_one(args, item, logger):
     result = None # Initialize result
     response = None # Initialize response
     for i in range(3):
-        # 调用API
         response = run_chat(
             model=args.model,
             messages=messages,
@@ -990,10 +986,8 @@ def evaluate(args):
     random.shuffle(predictions)
     # predictions = predictions[:100]
     
-    # 初始化输出文件
     os.makedirs(os.path.dirname(args.output_file), exist_ok=True)
     
-    # 设置日志
     log_file = args.output_file + ".log"
     logging.basicConfig(
         level=logging.INFO, 
@@ -1017,10 +1011,8 @@ def evaluate(args):
 
     results = []
     tasks = [{'pred': pred, 'instance': dataset_dict[pred['instance_id']]} for pred in predictions]
-    # 创建线程池执行任务
-    with ThreadPoolExecutor(max_workers=args.num_threads) as executor:  # 需要添加num_threads参数
+    with ThreadPoolExecutor(max_workers=args.num_threads) as executor:
         futures = [executor.submit(process_item, item) for item in tasks]
-        # 使用tqdm显示进度条
         for future in tqdm(as_completed(futures), total=len(tasks), desc="Processing"):
             result = future.result()
             results.append(result)
@@ -1030,12 +1022,10 @@ def evaluate(args):
     #     result = process_item(item)
     #     results.append(result)
     
-    # 保存results
     if len(results) > 0:
         save_json(results, args.output_file + ".tmp.json")
         
     if len(results) == 0 and os.path.exists(args.output_file + ".tmp.json"):
-        # 读取results
         results = load_json(args.output_file + ".tmp.json")
     
     analysis_results = analyze_result(results)

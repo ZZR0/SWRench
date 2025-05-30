@@ -430,7 +430,7 @@ def create_change_pr_prompt(item):
     ground_truth_reviews = []
     for item in pr_timeline:
         if item['type'] == 'description':
-            continue  # 跳过描述，因为我们已经在上面添加了
+            continue  
         elif item['type'] == 'comment':
             ground_truth_reviews.append(f"<Start of Comment>\nTime: {item['created_at']}\nAuthor: {item['user']}\nComment: {item['body']}\n<End of Comment>")
         elif item['type'] == 'review_comment':
@@ -626,7 +626,6 @@ def evaluate_one(args, item, logger):
     else:
         prompt, output_structure = create_clean_pr_prompt(item)
     instance_id = item['instance']['instance_id']
-    # 构造请求配置
     messages = create_messages(
         message=prompt,
         system_message=system_message
@@ -636,7 +635,6 @@ def evaluate_one(args, item, logger):
     result = None # Initialize result
     response = None # Initialize response
     for i in range(3):
-        # 调用API
         # import pdb; pdb.set_trace()
         response = run_chat(
             model=args.model,
@@ -976,10 +974,8 @@ def evaluate(args):
     random.shuffle(predictions)
     # predictions = predictions[:10]
     
-    # 初始化输出文件
     os.makedirs(os.path.dirname(args.output_file), exist_ok=True)
     
-    # 设置日志
     logger.add(args.output_file + ".log", rotation="10 MB", encoding="utf-8")
     
     logger.info("="*100)
@@ -1012,10 +1008,8 @@ def evaluate(args):
                 with open(cache_file, "a") as f:
                     f.write(json.dumps(result) + "\n")
 
-    # 创建线程池执行任务
-    with ThreadPoolExecutor(max_workers=args.num_threads) as executor:  # 需要添加num_threads参数
+    with ThreadPoolExecutor(max_workers=args.num_threads) as executor:
         futures = [executor.submit(process_item, item) for item in tasks]
-        # 使用tqdm显示进度条
         for future in tqdm(as_completed(futures), total=len(tasks), desc="Processing"):
             future.result()
     

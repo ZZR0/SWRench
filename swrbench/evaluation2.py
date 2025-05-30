@@ -20,7 +20,7 @@ def create_round2_prompt(item):
     ground_truth_reviews = []
     for item in pr_timeline:
         if item['type'] == 'description':
-            continue  # 跳过描述，因为我们已经在上面添加了
+            continue  
         elif item['type'] == 'comment':
             ground_truth_reviews.append(f"<Start of Comment>\nTime: {item['created_at']}\nAuthor: {item['user']}\nComment: {item['body']}\n<End of Comment>")
         elif item['type'] == 'review_comment':
@@ -94,7 +94,7 @@ def create_defect_round1_prompt(item):
     ground_truth_reviews = []
     for item in pr_timeline:
         if item['type'] == 'description':
-            continue  # 跳过描述，因为我们已经在上面添加了
+            continue  
         elif item['type'] == 'comment':
             ground_truth_reviews.append(f"<Start of Comment>\nTime: {item['created_at']}\nAuthor: {item['user']}\nComment: {item['body']}\n<End of Comment>")
         elif item['type'] == 'review_comment':

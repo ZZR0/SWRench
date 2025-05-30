@@ -42,7 +42,7 @@ def send_log_to_server(log_data: Dict[str, Any], server_url: str) -> Dict[str, A
 if __name__ == "__main__":
     # 发送日志
     result = send_log_to_server(
-        {"message": "测试日志", "level": "info"}, 
+        {"message": "Test log", "level": "info"}, 
         "http://localhost:5000"
     )
     print(result)

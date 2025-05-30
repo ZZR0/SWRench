@@ -9,7 +9,6 @@ import time
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
 from loguru import logger
 
-# 常量定义
 OPENAI_API_BASE = os.environ['OPENAI_API_BASE'].strip().split(",")
 OPENAI_API_KEY = os.getenv['OPENAI_API_KEY'].strip().split(",")
 
@@ -30,7 +29,6 @@ def save_json(filename, data):
     with open(filename, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, indent=4)
         
-#确保不出超过每秒3次的频率，防止被封
 class RateLimiter:
     def __init__(self, calls_per_second=3):
         self.min_interval = 1.0 / calls_per_second
@@ -46,7 +44,6 @@ class RateLimiter:
 
 rate_limiter = RateLimiter()
 
-#重试装饰器函数
 @retry(stop=stop_after_attempt(10),
        wait=wait_exponential(multiplier=1, min=4, max=60),
        retry=retry_if_exception_type((requests.exceptions.RequestException, Exception)),
