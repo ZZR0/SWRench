@@ -188,8 +188,8 @@ eval() {
 task=$1
 # dataset=/SWRBench/data/swr_datasets_0520_d3c3.jsonl
 # dataset_name=swr_datasets_0520_d3c3
-dataset=/SWRBench/data/swr_datasets_0520_d5c5.jsonl
-dataset_name=swr_datasets_0520_d5c5
+dataset=$workdir/data/swr_datasets_d5c5.jsonl
+dataset_name=swr_datasets_d5c5
 if [ $task == "gen" ]; then
     baseline=$2
     model_name=$3
